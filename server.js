@@ -9,19 +9,40 @@ require("dotenv").config();
 
 const app = express();
 
+const envOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((item) => item.trim())
+  .filter(Boolean);
+
 const allowedOrigins = [
   "https://babaonlinecenter.com",
   "https://www.babaonlinecenter.com",
+  "https://agent-6b146ad723c363885bbe4d--baba-online-centre.netlify.app",
   "http://localhost:5173",
-  "http://localhost:3000"
+  "http://localhost:3000",
+  ...envOrigins
 ];
+
+function isAllowedOrigin(origin) {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+
+  try {
+    const { hostname, protocol } = new URL(origin);
+    if (protocol === "https:" && hostname.endsWith(".netlify.app")) {
+      return true;
+    }
+  } catch (_) {
+    return false;
+  }
+
+  return false;
+}
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      // Allow tools/server-to-server requests with no origin
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) {
+      if (isAllowedOrigin(origin)) {
         return callback(null, true);
       }
       return callback(new Error("Not allowed by CORS"));
